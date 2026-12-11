@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Website Maker - Setup</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f5f7;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        header h1 { font-size: 32px; }
+        header p { opacity: 0.9; }
+
+        main {
+            max-width: 760px;
+            margin: -24px auto 60px;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 28px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+            margin-bottom: 20px;
+        }
+
+        h2 { font-size: 20px; margin-bottom: 12px; }
+
+        label { display: block; font-weight: 600; margin-bottom: 8px; }
+
+        .row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        input[type="text"] {
+            flex: 1 1 320px;
+            padding: 12px 14px;
+            font-size: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+        }
+
+        input[type="text"]:focus { outline: none; border-color: #667eea; }
+
+        button, .btn {
+            display: inline-block;
+            padding: 12px 22px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #fff;
+            background: #667eea;
+            border: 0;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        button:hover, .btn:hover { filter: brightness(1.08); }
+        button:disabled { opacity: 0.6; cursor: wait; }
+        .btn.secondary { background: #333; }
+
+        .hint { font-size: 14px; color: #666; margin-top: 8px; }
+
+        ul.checks { list-style: none; margin-top: 4px; }
+        ul.checks li { padding: 10px 0; border-bottom: 1px solid #eee; display: flex; gap: 12px; }
+        ul.checks li:last-child { border-bottom: 0; }
+        .icon { flex: 0 0 24px; font-size: 18px; line-height: 1.4; }
+        .check-text b { display: block; }
+        .check-text span { color: #555; font-size: 14px; }
+
+        pre {
+            background: #1e1e2e;
+            color: #e0e0f0;
+            padding: 14px 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+
+        ol { padding-left: 22px; }
+        ol li { margin: 6px 0; }
+        .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+        .hidden { display: none; }
+        code { background: #eef; padding: 1px 5px; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Website Maker setup</h1>
+        <p>Connect your Google Sheet and check that everything works.</p>
+    </header>
+
+    <main>
+        <div class="card">
+            <h2>1. Paste your Google Sheet link</h2>
+            <form id="form">
+                <label for="sheet">Google Sheet link</label>
+                <div class="row">
+                    <input type="text" id="sheet" placeholder="https://docs.google.com/spreadsheets/d/…/edit" autocomplete="off">
+                    <button type="submit" id="check">Check my Sheet</button>
+                </div>
+                <p class="hint">Open your Sheet and copy the link from your browser's address bar.</p>
+            </form>
+        </div>
+
+        <div class="card hidden" id="results">
+            <h2>2. Results</h2>
+            <ul class="checks" id="checks"></ul>
+            <div class="actions" id="preview-actions"></div>
+        </div>
+
+        <div class="card hidden" id="save">
+            <h2>3. Save it to your site</h2>
+            <ol>
+                <li>Open <code>config.js</code> in your GitHub repository and click the pencil icon to edit it<span id="edit-link-wrap" class="hidden"> (<a id="edit-link" target="_blank" rel="noopener">open it here</a>)</span>.</li>
+                <li>Replace the <code>SHEET:</code> line with this one:
+                    <pre id="snippet"></pre>
+                    <button type="button" id="copy" class="btn secondary">Copy line</button>
+                </li>
+                <li>Click <b>Commit changes</b>. Your site updates within a minute or two.</li>
+            </ol>
+        </div>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="site.js"></script>
+    <script>
+        const config = window.SITE_CONFIG || {};
+        const tabs = SiteMaker.tabNames(config);
+        const input = document.getElementById('sheet');
+        const checksEl = document.getElementById('checks');
+
+        function addCheck(ok, title, detail) {
+            const icon = ok === true ? '✅' : ok === false ? '❌' : 'ℹ️';
+            const li = document.createElement('li');
+            li.innerHTML = '<span class="icon">' + icon + '</span><div class="check-text"><b>' + title + '</b>' +
+                (detail ? '<span>' + detail + '</span>' : '') + '</div>';
+            checksEl.appendChild(li);
+        }
+
+        // Link to edit config.js on GitHub, worked out from this page's address
+        function githubEditUrl() {
+            const host = location.hostname;
+            if (!host.endsWith('.github.io')) return '';
+            const owner = host.replace(/\.github\.io$/, '');
+            const first = location.pathname.split('/').filter(Boolean)[0];
+            const repo = first && !/\.html$/.test(first) ? first : host;
+            return 'https://github.com/' + owner + '/' + repo + '/edit/main/config.js';
+        }
+
+        async function check(event) {
+            if (event) event.preventDefault();
+            const value = input.value.trim();
+            const button = document.getElementById('check');
+            checksEl.innerHTML = '';
+            document.getElementById('preview-actions').innerHTML = '';
+            document.getElementById('results').classList.remove('hidden');
+            document.getElementById('save').classList.add('hidden');
+
+            const sheetId = SiteMaker.extractSheetId(value);
+            if (!sheetId) {
+                addCheck(false, 'That doesn\'t look like a Google Sheet link',
+                    SiteMaker.errorText('bad-sheet', { published: SiteMaker.isPublishedLink(value) })
+                        .replace(/ in <b>config\.js<\/b>/, ''));
+                return;
+            }
+
+            button.disabled = true;
+            button.textContent = 'Checking…';
+
+            const results = await Promise.all([
+                SiteMaker.fetchTab(sheetId, tabs.content),
+                SiteMaker.fetchTab(sheetId, tabs.styling),
+                SiteMaker.fetchTab(sheetId, tabs.pages)
+            ]);
+            const content = results[0], styling = results[1], pages = results[2];
+
+            button.disabled = false;
+            button.textContent = 'Check my Sheet';
+
+            if (content.error) {
+                addCheck(false, 'Couldn\'t open the Sheet', SiteMaker.errorText(content.error, content));
+                return;
+            }
+            addCheck(true, 'Sheet found and shared', 'Anyone with the link can view it, so your website can read it.');
+
+            let ready = true;
+            if (SiteMaker.looksLikeContent(content.rows)) {
+                const page = SiteMaker.readPage(content.rows);
+                const title = page.header && page.header.title ? '"' + SiteMaker.escapeHTML(SiteMaker.stripHTML(page.header.title)) + '"' : 'no title yet';
+                addCheck(true, 'Content tab "' + tabs.content + '" found',
+                    'Site title: ' + title + ', ' + page.sections.length + ' section' + (page.sections.length === 1 ? '' : 's') + '.');
+            } else {
+                ready = false;
+                addCheck(false, 'Content tab "' + tabs.content + '" not found', SiteMaker.errorText('wrong-content-tab', { tab: tabs.content }));
+            }
+
+            if (!styling.error && SiteMaker.looksLikeStyling(styling.rows)) {
+                const theme = SiteMaker.readStyling(styling.rows).theme;
+                addCheck(true, 'Styling tab "' + tabs.styling + '" found', theme ? 'Theme: ' + SiteMaker.escapeHTML(theme) + '.' : 'Using your own colours.');
+            } else {
+                addCheck(null, 'No Styling tab', 'Optional. Without a tab named "' + tabs.styling + '" the site uses the default colours.');
+            }
+
+            if (!pages.error && SiteMaker.looksLikePages(pages.rows)) {
+                const menu = SiteMaker.readMenu(pages.rows, tabs.content);
+                addCheck(true, 'Pages tab "' + tabs.pages + '" found',
+                    menu.length ? 'Menu: ' + menu.map(m => SiteMaker.escapeHTML(m.label)).join(' · ') : 'It has no pages listed yet, so no menu is shown.');
+            } else {
+                addCheck(null, 'No Pages tab', 'Optional. Add a tab named "' + tabs.pages + '" to get a menu with more pages (see the README).');
+            }
+
+            if (!ready) return;
+
+            const actions = document.getElementById('preview-actions');
+            const preview = document.createElement('a');
+            preview.className = 'btn';
+            preview.href = './?sheet=' + encodeURIComponent(sheetId);
+            preview.target = '_blank';
+            preview.rel = 'noopener';
+            preview.textContent = 'Preview my website';
+            actions.appendChild(preview);
+
+            const link = 'https://docs.google.com/spreadsheets/d/' + sheetId + '/edit';
+            const alreadySaved = SiteMaker.extractSheetId(config.SHEET) === sheetId;
+            if (alreadySaved) {
+                addCheck(true, 'This Sheet is already saved in config.js', 'You\'re all set.');
+                return;
+            }
+            document.getElementById('snippet').textContent = "    SHEET: '" + link + "',";
+            const editUrl = githubEditUrl();
+            if (editUrl) {
+                document.getElementById('edit-link').href = editUrl;
+                document.getElementById('edit-link-wrap').classList.remove('hidden');
+            }
+            document.getElementById('save').classList.remove('hidden');
+        }
+
+        document.getElementById('form').addEventListener('submit', check);
+
+        document.getElementById('copy').addEventListener('click', async function () {
+            const text = document.getElementById('snippet').textContent;
+            try {
+                await navigator.clipboard.writeText(text);
+                this.textContent = 'Copied!';
+            } catch (e) {
+                const range = document.createRange();
+                range.selectNodeContents(document.getElementById('snippet'));
+                getSelection().removeAllRanges();
+                getSelection().addRange(range);
+                this.textContent = 'Selected - press Ctrl+C';
+            }
+            setTimeout(() => { this.textContent = 'Copy line'; }, 2000);
+        });
+
+        // Pre-fill from ?sheet=... (the error page links here with it)
+        const fromUrl = new URLSearchParams(location.search).get('sheet');
+        if (fromUrl) {
+            input.value = fromUrl.includes('/') ? fromUrl : 'https://docs.google.com/spreadsheets/d/' + fromUrl + '/edit';
+            check();
+        }
+    </script>
+</body>
+</html>
