@@ -1,0 +1,61 @@
+# Optional: builds a static copy of the site so search engines and link
+# previews see real content. Off until you turn it on - see "Better link
+# previews (optional)" in the README.
+#
+# When on, it rebuilds on every push and once an hour, so Sheet changes
+# reach search engines and previews within an hour. Visitors always see the
+# newest version, because the page still refreshes from the Sheet.
+
+name: Static build
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Runs only when turned on (or when started by hand, to test the build)
+    if: vars.STATIC_BUILD == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - id: pages
+        if: vars.STATIC_BUILD == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Build site from the Google Sheet
+        run: node scripts/build.js
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    if: vars.STATIC_BUILD == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
